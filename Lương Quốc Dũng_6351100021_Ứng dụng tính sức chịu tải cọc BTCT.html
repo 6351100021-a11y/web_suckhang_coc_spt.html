@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Tính toán Sức chịu tải Cọc BTCT theo chỉ số N-SPT (AIJ Nhật Bản)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Charter base palette adapted to requested academic navy, brass gold & light slate */
+      --background: #f8fafc;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1f5f9;
+      --surface-container-high: #e2e8f0;
+
+      --on-surface: #0f172a;
+      --on-surface-variant: #475569;
+
+      --outline: #c59b27;
+      --outline-variant: #cbd5e1;
+      --outline-brass-soft: #e2d29b;
+
+      --primary: #1a365d;
+      --primary-hover: #122745;
+      --on-primary: #f8fafc;
+      --primary-container: #e8eef6;
+      --on-primary-container: #1a365d;
+
+      --secondary: #15803d;
+      --tertiary: #7a5c0d;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --on-error: #ffffff;
+
+      /* Semantic tokens */
+      --positive: #15803d;
+      --positive-bg: #f0fdf4;
+      --positive-border: #bbf7d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --focus: #1a365d;
+
+      /* Data series */
+      --data-1: #1a365d;
+      --data-2: #c59b27;
+      --data-3: #15803d;
+      --data-4: #64748b;
+      --data-threshold: #b91c1c;
+      --data-context: #cbd5e1;
+
+      /* Soil SVG palette */
+      --soil-clay-soft: #e2e8f0;
+      --soil-clay-firm: #cbd5e1;
+      --soil-sand-loose: #fef3c7;
+      --soil-sand-dense: #fde68a;
+      --pile-concrete: #94a3b8;
+      --pile-stroke: #1a365d;
+
+      /* Fonts */
+      --font-headline: 'Times New Roman', 'Source Serif 4', Times, serif;
+      --font-body: 'Times New Roman', 'Source Serif 4', Times, serif;
+      --font-label: 'Times New Roman', 'Source Serif 4', Times, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Shape (user requested rounded white cards) */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.625rem;
+      --rounded-sm: 0.25rem;
+
+      /* Style effects */
+      --brass-rule: 2px solid var(--outline);
+      --brass-thick: 3px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.92rem + 0.12vw, 1.0625rem);
+      --label-size: 0.8125rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Header / Navy Title Band */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-bottom: var(--brass-thick);
+      padding: var(--space-lg) var(--space-lg) var(--space-xl);
+    }
+    .title-band-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .inst-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm) var(--space-lg);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid color-mix(in srgb, var(--outline) 45%, transparent);
+      font-size: var(--label-size);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--outline) 80%, var(--on-primary));
+    }
+    .title-main-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-primary);
+      letter-spacing: -0.01em;
+    }
+    .title-band .lede {
+      margin: 0;
+      color: color-mix(in srgb, var(--on-primary) 84%, var(--primary));
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+    .academic-meta-card {
+      background: color-mix(in srgb, var(--primary-hover) 70%, var(--primary));
+      border: 1px solid color-mix(in srgb, var(--outline) 60%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+    }
+    .academic-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .academic-meta-label {
+      color: color-mix(in srgb, var(--outline) 82%, var(--on-primary));
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .academic-meta-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed color-mix(in srgb, var(--on-primary) 40%, transparent);
+      color: var(--on-primary);
+      text-align: right;
+      padding: 2px 4px;
+      width: 100%;
+      max-width: 220px;
+      font-weight: 600;
+    }
+    .academic-meta-input:focus {
+      outline: none;
+      border-bottom-color: var(--outline);
+      background: color-mix(in srgb, var(--on-primary) 8%, transparent);
+    }
+
+    .header-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+    }
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .preset-caption {
+      font-size: var(--label-size);
+      color: color-mix(in srgb, var(--on-primary) 75%, var(--primary));
+      margin-right: var(--space-xs);
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 0.75rem;
+      font-size: 0.875rem;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-brass {
+      background: var(--outline);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn-brass:hover {
+      background: color-mix(in srgb, var(--outline) 88%, var(--on-surface));
+    }
+
+    .btn-outline {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      border-color: var(--outline-variant);
+    }
+    .btn-outline:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    .btn-header {
+      background: transparent;
+      color: var(--on-primary);
+      border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent);
+      min-height: 36px;
+      padding: 0 0.75rem;
+      font-size: 0.85rem;
+    }
+    .btn-header:hover {
+      background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+      border-color: var(--outline);
+    }
+    .btn-header.active {
+      background: var(--outline);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--error);
+      border-color: transparent;
+      min-height: 36px;
+      padding: 0 0.5rem;
+    }
+    .btn-danger-ghost:hover {
+      background: var(--error-bg);
+    }
+
+    /* Main Page Container */
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Cards & Brass Rules */
+    .card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
+      padding: var(--space-lg);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-top: var(--brass-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-sm) 0;
+      margin-bottom: var(--space-md);
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      margin: 0;
+      color: var(--primary);
+    }
+    .section-kicker {
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+      font-weight: 700;
+    }
+
+    /* Verdict + KPI Row */
+    .verdict-kpi-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    .verdict-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--positive-border);
+      border-left: 5px solid var(--positive);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .verdict-card.is-fail {
+      border-color: var(--error-border);
+      border-left-color: var(--error);
+      background: var(--error-bg);
+    }
+    .verdict-card.is-pass {
+      border-color: var(--positive-border);
+      border-left-color: var(--positive);
+      background: var(--positive-bg);
+    }
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+    .verdict-card.is-pass .verdict-badge { color: var(--positive); }
+    .verdict-card.is-fail .verdict-badge { color: var(--error); }
+    .verdict-comparison {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .verdict-reason {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-label {
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+    }
+    .figure-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.15;
+    }
+    .figure-sub {
+      font-size: 0.85rem;
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    /* Input Guard Banner */
+    .guard-banner {
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      border: 1px solid var(--positive-border);
+      background: var(--positive-bg);
+      color: var(--positive);
+      font-size: 0.9375rem;
+    }
+    .guard-banner.has-errors {
+      border-color: var(--error-border);
+      border-left: 5px solid var(--error);
+      background: var(--error-bg);
+      color: var(--error);
+      padding: var(--space-md);
+    }
+    .guard-banner.has-warning {
+      border-color: var(--warning-border);
+      border-left: 5px solid var(--warning);
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+    .guard-list {
+      margin: 0.35rem 0 0;
+      padding-left: 1.25rem;
+    }
+    .guard-list li {
+      margin-bottom: 0.2rem;
+    }
+
+    /* Two-column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .stack-col {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Forms */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .field-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .field-hint {
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+    }
+    .input-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .input-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+    .input-control.is-invalid {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: 0.25rem;
+    }
+    .range-slider {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .derived-geo-strip {
+      margin-top: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      border-left: 3px solid var(--outline);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+    }
+    table.academic-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    table.academic-table thead th {
+      background: var(--surface-container-high);
+      color: var(--primary);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.65rem 0.6rem;
+      border-bottom: var(--brass-rule);
+      white-space: nowrap;
+      font-size: 0.825rem;
+    }
+    table.academic-table thead th.num,
+    table.academic-table tbody td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    table.academic-table tbody td {
+      padding: 0.5rem 0.6rem;
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+    table.academic-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    table.academic-table tbody tr.row-highlight {
+      background: var(--primary-container);
+      font-weight: 700;
+    }
+    table.academic-table tbody tr.row-error {
+      background: var(--error-bg);
+    }
+    table.academic-table tfoot td {
+      background: var(--surface-container);
+      border-top: var(--brass-rule);
+      padding: 0.6rem;
+      font-weight: 700;
+    }
+
+    .cell-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 0.3rem 0.45rem;
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .cell-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .cell-select {
+      min-height: 36px;
+      padding: 0.3rem 1.4rem 0.3rem 0.45rem;
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+
+    .table-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* White-box Steps */
+    .step-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .calc-step {
+      border: var(--hairline);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+    }
+    .calc-step-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: 0.35rem;
+    }
+    .calc-step-title {
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--primary);
+      margin: 0;
+    }
+    .calc-step-result-tag {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--tertiary);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--rounded-sm);
+    }
+    .formula-block {
+      background: var(--surface-container);
+      border-radius: var(--rounded-sm);
+      padding: 0.6rem 0.85rem;
+      margin: 0.4rem 0;
+      font-size: 0.9375rem;
+      display: grid;
+      gap: 0.25rem;
+    }
+    .formula-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .formula-eq {
+      color: var(--on-surface-variant);
+    }
+    .formula-val {
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .cap-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--rounded-sm);
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded-sm);
+      border: 1px solid transparent;
+    }
+    .status-pill.pass {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border-color: var(--positive-border);
+    }
+    .status-pill.fail {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: var(--error-border);
+    }
+
+    /* Share Bar (Rp vs Rf) */
+    .share-bar-wrap {
+      margin-top: var(--space-sm);
+    }
+    .share-bar-track {
+      display: flex;
+      height: 14px;
+      border-radius: var(--rounded-sm);
+      overflow: hidden;
+      background: var(--surface-container-high);
+      border: var(--hairline);
+    }
+    .share-bar-rp {
+      background: var(--data-2);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .share-bar-rf {
+      background: var(--data-3);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .share-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-top: 0.3rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* SVG Borehole Schematic */
+    .svg-box {
+      width: 100%;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+
+    /* Charts */
+    .chart-section-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .chart-container {
+      position: relative;
+      width: 100%;
+      min-height: 410px;
+    }
+    .chart-container-sensitivity {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+    }
+    .chart-side-notes {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      font-size: 0.9375rem;
+    }
+
+    /* Sensitivity Controls */
+    .sensitivity-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+    }
+    .sensitivity-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .inline-toast {
+      font-size: 0.875rem;
+      color: var(--positive);
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .academic-footer {
+      border-top: var(--brass-rule);
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+      max-width: 1280px;
+      margin: 0 auto;
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .verdict-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .verdict-card {
+        grid-column: 1 / -1;
+      }
+      .workspace-grid,
+      .chart-section-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .title-band { padding: var(--space-md); }
+      .title-main-row { grid-template-columns: 1fr; }
+      .page-grid { padding: var(--space-sm); gap: var(--space-md); }
+      .verdict-kpi-grid { grid-template-columns: 1fr; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+      .card { padding: var(--space-md); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="title-band">
+    <div class="title-band-inner">
+      <div class="inst-bar">
+        <span>Trường Đại học Giao thông Vận tải — Phân hiệu tại TP. Hồ Chí Minh</span>
+        <span>Bộ môn Xây dựng Dân dụng – Kiến trúc · Học phần: CA1.509.3</span>
+      </div>
+
+      <div class="title-main-row">
+        <div>
+          <h1>Tính toán Sức chịu tải Cọc BTCT theo chỉ số N-SPT (Công thức AIJ)</h1>
+          <p class="lede">
+            Công cụ kỹ thuật minh bạch hóa từng bước tính sức kháng mũi và ma sát thành cọc theo công thức kinh nghiệm Viện Kiến trúc Nhật Bản (AIJ), tích hợp kiểm soát đầu vào, biểu đồ theo độ sâu và khảo sát độ nhạy 21 kịch bản chiều dài cọc.
+          </p>
+        </div>
+
+        <div class="academic-meta-card" aria-label="Thông tin học phần và sinh viên">
+          <div class="academic-meta-row">
+            <span class="academic-meta-label">Đề tài:</span>
+            <span>Hướng A2 — Sức chịu tải cọc (N-SPT)</span>
+          </div>
+          <div class="academic-meta-row">
+            <span class="academic-meta-label">GVHD:</span>
+            <span>ThS. Lê Minh Cảnh</span>
+          </div>
+          <div class="academic-meta-row">
+            <label for="input-student-name" class="academic-meta-label">Sinh viên:</label>
+            <input id="input-student-name" type="text" class="academic-meta-input" value="Sinh viên thực hiện" oninput="onMetaInputChange()">
+          </div>
+          <div class="academic-meta-row">
+            <label for="input-student-id" class="academic-meta-label">MSSV:</label>
+            <input id="input-student-id" type="text" class="academic-meta-input" value="635110xxxx" oninput="onMetaInputChange()">
+          </div>
+        </div>
+      </div>
+
+      <div class="header-toolbar">
+        <div class="preset-group">
+          <span class="preset-caption">Bộ số liệu mẫu:</span>
+          <button type="button" class="btn btn-header" id="preset-btn-civil" onclick="loadPreset('civil')">Nhà dân dụng 350×350 (Đạt)</button>
+          <button type="button" class="btn btn-header" id="preset-btn-heavy" onclick="loadPreset('heavy')">Công trình tải nặng 400×400</button>
+          <button type="button" class="btn btn-header" id="preset-btn-fail" onclick="loadPreset('fail')">Mũi cọc tầng yếu (Không đạt)</button>
+        </div>
+        <button type="button" class="btn btn-header" id="btn-reset-default" onclick="handleResetClick(this)">Khôi phục mặc định</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+
+    <!-- 1. Verdict & KPI Cards -->
+    <section aria-label="Kết luận và chỉ số trọng tâm">
+      <div class="verdict-kpi-grid">
+        <div id="verdict-card" class="verdict-card is-pass">
+          <div>
+            <div class="verdict-badge" id="verdict-badge">
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+              <span id="verdict-title">ĐẠT YÊU CẦU</span>
+            </div>
+            <div class="verdict-comparison tabular" id="verdict-comparison">R_cp ≥ P_tt</div>
+          </div>
+          <p class="verdict-reason" id="verdict-reason">Đang tính toán...</p>
+        </div>
+
+        <div class="figure-card">
+          <span class="figure-label">Sức kháng mũi cọc (R_p)</span>
+          <span class="figure-value tabular" id="kpi-rp">—</span>
+          <span class="figure-sub tabular" id="kpi-rp-sub">—</span>
+        </div>
+
+        <div class="figure-card">
+          <span class="figure-label">Ma sát thành cọc (R_f)</span>
+          <span class="figure-value tabular" id="kpi-rf">—</span>
+          <span class="figure-sub tabular" id="kpi-rf-sub">—</span>
+        </div>
+
+        <div class="figure-card">
+          <span class="figure-label">Sức chịu tải cực hạn (R_u)</span>
+          <span class="figure-value tabular" id="kpi-ru">—</span>
+          <span class="figure-sub tabular" id="kpi-ru-sub">—</span>
+        </div>
+
+        <div class="figure-card">
+          <span class="figure-label">Sức chịu tải cho phép (R_cp)</span>
+          <span class="figure-value tabular" id="kpi-rcp">—</span>
+          <span class="figure-sub tabular" id="kpi-rcp-sub">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Input Guard Banner -->
+    <section aria-label="Kiểm soát dữ liệu đầu vào">
+      <div id="input-guard-banner" class="guard-banner" role="status" aria-live="polite">
+        <i data-lucide="shield-check" aria-hidden="true"></i>
+        <div id="input-guard-content">Đang kiểm tra tính hợp lệ dữ liệu đầu vào...</div>
+      </div>
+    </section>
+
+    <!-- 3. Main Two-Column Workspace: Inputs & White-box Calculation -->
+    <section class="workspace-grid" aria-label="Thông số thiết kế và Thuyết minh tính toán">
+
+      <!-- Left: Input Controls + Borehole SVG -->
+      <div class="stack-col">
+
+        <!-- Pile & Load Inputs -->
+        <div class="card">
+          <div class="section-head">
+            <h2>1. Thông số Cọc &amp; Tải trọng</h2>
+            <span class="section-kicker">Đầu vào thiết kế</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="input-b" class="field-label">Cạnh cọc vuông b (mm)</label>
+              <input id="input-b" type="number" step="50" min="100" max="2000" class="input-control" value="350" oninput="onPileInputChange()">
+              <span class="field-hint">Phổ biến: 250, 300, 350, 400, 450 mm</span>
+            </div>
+
+            <div class="field-group">
+              <label for="input-L" class="field-label">Chiều dài cọc L (m)</label>
+              <input id="input-L" type="number" step="0.5" min="0.5" max="100" class="input-control" value="18.0" oninput="syncLengthFromNumber(this.value)">
+              <div class="range-row">
+                <input id="slider-L" type="range" step="0.5" min="1" max="30" value="18.0" class="range-slider" aria-label="Thanh trượt chiều dài cọc L" oninput="syncLengthFromSlider(this.value)">
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="input-Ptt" class="field-label">Tải trọng tính toán P_tt (kN)</label>
+              <input id="input-Ptt" type="number" step="10" min="1" class="input-control" value="750" oninput="onPileInputChange()">
+              <span class="field-hint">Nội lực chân cột / tải đầu cọc</span>
+            </div>
+
+            <div class="field-group">
+              <label for="input-Fs" class="field-label">Hệ số an toàn F_s</label>
+              <input id="input-Fs" type="number" step="0.1" min="1.0" max="10.0" class="input-control" value="3.0" oninput="onPileInputChange()">
+              <span class="field-hint">Mặc định tiêu chuẩn AIJ: 3.0</span>
+            </div>
+          </div>
+
+          <div class="derived-geo-strip tabular" id="derived-geo-strip">
+            <span><strong>D</strong> = 0.350 m</span>
+            <span><strong>A_p = b²</strong> = 0.1225 m²</span>
+            <span><strong>U = 4b</strong> = 1.400 m</span>
+            <span><strong>Vùng mũi [L−D; L+D]</strong> = [17.65; 18.35] m</span>
+          </div>
+        </div>
+
+        <!-- Multi-layer Soil Borehole Table -->
+        <div class="card">
+          <div class="section-head">
+            <h2>2. Địa chất Hố khoan Đa lớp</h2>
+            <span class="section-kicker">Chỉ số N-SPT</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="academic-table" aria-label="Bảng thông số các lớp đất hố khoan">
+              <thead>
+                <tr>
+                  <th>Lớp</th>
+                  <th>Mô tả địa tầng</th>
+                  <th class="num">Từ (m)</th>
+                  <th class="num">Đến (m)</th>
+                  <th class="num">N_SPT</th>
+                  <th>Loại đất</th>
+                  <th aria-label="Thao tác"></th>
+                </tr>
+              </thead>
+              <tbody id="soil-table-body">
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-actions-row">
+            <div style="display:flex; flex-wrap:wrap; gap: var(--space-xs);">
+              <button type="button" class="btn btn-primary btn-sm" onclick="addSoilLayer()">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Thêm lớp đất
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="snapLayersContinuous()">
+                <i data-lucide="link" aria-hidden="true"></i>
+                Nối liền độ sâu
+              </button>
+            </div>
+            <span class="field-hint" id="borehole-depth-note">Chiều sâu hố khoan: 30.0 m</span>
+          </div>
+        </div>
+
+        <!-- SVG Borehole & Pile Schematic -->
+        <div class="card">
+          <div class="section-head">
+            <h2>3. Sơ đồ Địa tầng &amp; Vùng ảnh hưởng Mũi cọc</h2>
+            <span class="section-kicker">Trực quan tỷ lệ</span>
+          </div>
+          <div class="svg-box">
+            <svg id="pile-soil-svg" viewBox="0 0 520 360" width="100%" role="img" aria-label="Sơ đồ mặt cắt hố khoan và vị trí cọc BTCT"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: White-Box Step-by-Step Calculation -->
+      <div class="card">
+        <div class="section-head">
+          <h2>4. Thuyết minh Tính toán Chi tiết (White-box)</h2>
+          <span class="section-kicker">Công thức AIJ Nhật Bản</span>
+        </div>
+
+        <div id="whitebox-container" class="step-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 4. Depth Profile Chart (Chart.js with Inverted Y-axis) -->
+    <section class="card" aria-label="Biểu đồ sức chịu tải theo độ sâu">
+      <div class="section-head">
+        <h2>5. Biểu đồ Sức chịu tải biến thiên theo Độ sâu (Trục Y đảo ngược)</h2>
+        <span class="section-kicker">Từ 0 m đến đáy hố khoan</span>
+      </div>
+
+      <div class="chart-section-grid">
+        <div class="chart-container">
+          <canvas id="depth-chart-canvas" aria-label="Biểu đồ R_u, R_p, R_f theo độ sâu z"></canvas>
+        </div>
+
+        <div class="chart-side-notes" id="depth-chart-notes">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 21-Case Sensitivity Analysis & CSV Export -->
+    <section class="card" aria-label="Khảo sát độ nhạy 21 trường hợp chiều dài cọc">
+      <div class="section-head">
+        <h2>6. Khảo sát Độ nhạy 21 Trường hợp Chiều dài Cọc L</h2>
+        <span class="section-kicker">So sánh &amp; Xuất báo cáo CSV</span>
+      </div>
+
+      <div class="sensitivity-bar">
+        <div class="sensitivity-controls">
+          <div class="field-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
+            <label for="select-delta-L" class="field-label" style="white-space: nowrap;">Bước nhảy ΔL:</label>
+            <select id="select-delta-L" class="cell-select" onchange="onDeltaLChange()">
+              <option value="0.5" selected>0.5 m (dải ±5.0 m)</option>
+              <option value="1.0">1.0 m (dải ±10.0 m)</option>
+            </select>
+          </div>
+          <div class="field-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
+            <label for="select-sens-mode" class="field-label" style="white-space: nowrap;">Hiển thị biểu đồ:</label>
+            <select id="select-sens-mode" class="cell-select" onchange="updateSensitivityChartOnly()">
+              <option value="ultimate" selected>Cực hạn (R_u, R_p, R_f)</option>
+              <option value="allowable">Cho phép (R_cp so với P_tt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap: var(--space-sm);">
+          <span id="csv-export-toast" class="inline-toast" aria-live="polite"></span>
+          <button type="button" class="btn btn-brass" onclick="exportSensitivityCSV()">
+            <i data-lucide="download" aria-hidden="true"></i>
+            Xuất 21 trường hợp ra CSV (UTF-8 BOM)
+          </button>
+        </div>
+      </div>
+
+      <div class="chart-container-sensitivity" style="margin-bottom: var(--space-lg);">
+        <canvas id="sensitivity-chart-canvas" aria-label="Biểu đồ độ nhạy 21 trường hợp chiều dài cọc"></canvas>
+      </div>
+
+      <div class="table-wrap">
+        <table class="academic-table" aria-label="Bảng tổng hợp 21 trường hợp chiều dài cọc">
+          <thead>
+            <tr>
+              <th class="num">STT</th>
+              <th class="num">L (m)</th>
+              <th class="num">N_p</th>
+              <th class="num">q_p (kN/m²)</th>
+              <th class="num">R_p (kN)</th>
+              <th class="num">R_f (kN)</th>
+              <th class="num">R_u (kN)</th>
+              <th class="num">R_cp (kN)</th>
+              <th class="num">R_p / R_u</th>
+              <th class="num">F_s,thực</th>
+              <th>Kết luận</th>
+            </tr>
+          </thead>
+          <tbody id="sensitivity-table-body">
+          </tbody>
+        </table>
+      </div>
+      <p class="field-hint" style="margin-top: var(--space-sm); margin-bottom: 0;">
+        Ghi chú: Dòng tô nền xanh là chiều dài thiết kế hiện tại. Nhấp vào bất kỳ dòng nào trong bảng để nạp nhanh chiều dài L đó vào mô hình kiểm tra.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="academic-footer">
+    <div>
+      <strong>Cơ sở công thức (Viện Kiến trúc Nhật Bản — AIJ):</strong>
+      q_p = min(300·N_p, 7500) kN/m² với N_p tính bình quân trong đoạn [L−1D, L+1D];
+      f_si = min(10·N_i, 150) kPa (đất dính) và min(2·N_i, 100) kPa (đất rời);
+      R_u = R_p + R_f; R_cp = R_u / F_s.
+    </div>
+    <div>
+      Học phần Lập trình ứng dụng trong xây dựng (CA1.509.3) · Lưu trạng thái tự động qua Gemini Notebook API.
+    </div>
+  </footer>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT PRESETS & APPLICATION STATE
+    // =========================================================================
+    const PRESETS = {
+      civil: {
+        label: `Nhà dân dụng 350×350 (Đạt)`,
+        b: 350,
+        L: 18.0,
+        P_tt: 750,
+        F_s: 3.0,
+        deltaL: 0.5,
+        layers: [
+          { name: `Sét pha dẻo mềm`, zStart: 0, zEnd: 4.5, N: 6, type: `cohesive` },
+          { name: `Bùn sét chảy`, zStart: 4.5, zEnd: 10.5, N: 3, type: `cohesive` },
+          { name: `Sét pha dẻo cứng`, zStart: 10.5, zEnd: 15.5, N: 12, type: `cohesive` },
+          { name: `Cát hạt trung chặt vừa`, zStart: 15.5, zEnd: 22.0, N: 22, type: `cohesionless` },
+          { name: `Cát hạt thô rất chặt`, zStart: 22.0, zEnd: 30.0, N: 36, type: `cohesionless` }
+        ]
+      },
+      heavy: {
+        label: `Công trình tải nặng 400×400`,
+        b: 400,
+        L: 23.0,
+        P_tt: 1250,
+        F_s: 3.0,
+        deltaL: 0.5,
+        layers: [
+          { name: `Đất lấp & sét dẻo mềm`, zStart: 0, zEnd: 4.0, N: 5, type: `cohesive` },
+          { name: `Bùn sét hữu cơ`, zStart: 4.0, zEnd: 12.0, N: 2, type: `cohesive` },
+          { name: `Á sét nửa cứng`, zStart: 12.0, zEnd: 19.0, N: 16, type: `cohesive` },
+          { name: `Cát hạt thô chặt`, zStart: 19.0, zEnd: 26.0, N: 28, type: `cohesionless` },
+          { name: `Cuội sỏi lẫn cát chặt`, zStart: 26.0, zEnd: 34.0, N: 42, type: `cohesionless` }
+        ]
+      },
+      fail: {
+        label: `Mũi cọc tầng yếu (Không đạt)`,
+        b: 300,
+        L: 11.0,
+        P_tt: 680,
+        F_s: 3.0,
+        deltaL: 0.5,
+        layers: [
+          { name: `Sét pha dẻo mềm`, zStart: 0, zEnd: 4.5, N: 6, type: `cohesive` },
+          { name: `Bùn sét chảy`, zStart: 4.5, zEnd: 12.0, N: 4, type: `cohesive` },
+          { name: `Sét pha dẻo cứng`, zStart: 12.0, zEnd: 17.5, N: 14, type: `cohesive` },
+          { name: `Cát hạt trung chặt vừa`, zStart: 17.5, zEnd: 28.0, N: 26, type: `cohesionless` }
+        ]
+      }
+    };
+
+    let appState = {
+      studentName: `Sinh viên thực hiện`,
+      studentId: `635110xxxx`,
+      activePreset: `civil`,
+      b: 350,
+      L: 18.0,
+      P_tt: 750,
+      F_s: 3.0,
+      deltaL: 0.5,
+      sensChartMode: `ultimate`,
+      layers: JSON.parse(JSON.stringify(PRESETS.civil.layers))
+    };
+
+    let depthChartInstance = null;
+    let sensitivityChartInstance = null;
+    let lastValidSensitivityRows = [];
+    let saveStateTimer = null;
+
+    // =========================================================================
+    // 2. THEME TOKEN READER (avoids inline hex duplication in JS)
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || Number.isNaN(val) || !Number.isFinite(val)) return `—`;
+      return val.toLocaleString(`en-US`, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    // =========================================================================
+    // 3. INPUT GUARD VALIDATOR
+    // =========================================================================
+    function validateInputs(state) {
+      const errors = [];
+      const warnings = [];
+      const invalidLayerIndices = new Set();
+
+      const b = Number(state.b);
+      const L = Number(state.L);
+      const P_tt = Number(state.P_tt);
+      const F_s = Number(state.F_s);
+      const layers = Array.isArray(state.layers) ? state.layers : [];
+
+      if (!Number.isFinite(b) || b <= 0) {
+        errors.push({ field: `input-b`, message: `Kích thước cạnh cọc b phải lớn hơn 0 mm (ví dụ: 350 mm).` });
+      } else if (b < 150 || b > 1500) {
+        warnings.push(`Cạnh cọc b = ${b} mm nằm ngoài dải cọc BTCT vuông thông dụng (150 – 1500 mm).`);
+      }
+
+      if (!Number.isFinite(L) || L <= 0) {
+        errors.push({ field: `input-L`, message: `Chiều dài cọc L phải lớn hơn 0 m.` });
+      }
+
+      if (!Number.isFinite(P_tt) || P_tt <= 0) {
+        errors.push({ field: `input-Ptt`, message: `Tải trọng tính toán P_tt phải lớn hơn 0 kN.` });
+      }
+
+      if (!Number.isFinite(F_s) || F_s <= 0) {
+        errors.push({ field: `input-Fs`, message: `Hệ số an toàn F_s phải lớn hơn 0 (mặc định AIJ là 3.0).` });
+      } else if (F_s < 1.5) {
+        warnings.push(`Hệ số an toàn F_s = ${F_s} nhỏ hơn ngưỡng an toàn thông thường (≥ 2.0 – 3.0).`);
+      }
+
+      if (layers.length === 0) {
+        errors.push({ field: null, message: `Bảng địa chất hố khoan phải có ít nhất 1 lớp đất.` });
+      } else {
+        const eps = 1e-4;
+        for (let i = 0; i < layers.length; i++) {
+          const lay = layers[i];
+          const z0 = Number(lay.zStart);
+          const z1 = Number(lay.zEnd);
+          const nVal = Number(lay.N);
+
+          if (!Number.isFinite(z0) || !Number.isFinite(z1) || z0 < 0 || z1 <= z0) {
+            invalidLayerIndices.add(i);
+            errors.push({
+              field: null,
+              message: `Lớp đất ${i + 1} (${lay.name || `Chưa đặt tên`}): Độ sâu "Đến" phải lớn hơn "Từ" và không âm.`
+            });
+          }
+
+          if (!Number.isFinite(nVal) || nVal < 0) {
+            invalidLayerIndices.add(i);
+            errors.push({
+              field: null,
+              message: `Lớp đất ${i + 1}: Chỉ số N_SPT phải là số không âm (≥ 0).`
+            });
+          }
+
+          if (i === 0 && Number.isFinite(z0) && Math.abs(z0) > eps) {
+            invalidLayerIndices.add(i);
+            errors.push({
+              field: null,
+              message: `Lớp đất 1 phải bắt đầu từ cao độ mặt đất tự nhiên z = 0.0 m (hiện tại là ${z0} m).`
+            });
+          }
+
+          if (i > 0) {
+            const prevEnd = Number(layers[i - 1].zEnd);
+            if (Number.isFinite(z0) && Number.isFinite(prevEnd)) {
+              if (z0 < prevEnd - eps) {
+                invalidLayerIndices.add(i - 1);
+                invalidLayerIndices.add(i);
+                errors.push({
+                  field: null,
+                  message: `Chồng lấp địa tầng giữa Lớp ${i} (đến ${prevEnd} m) và Lớp ${i + 1} (từ ${z0} m). Hãy bấm "Nối liền độ sâu" hoặc chỉnh lại.`
+                });
+              } else if (z0 > prevEnd + eps) {
+                invalidLayerIndices.add(i - 1);
+                invalidLayerIndices.add(i);
+                errors.push({
+                  field: null,
+                  message: `Gián đoạn (hở khoảng trống) giữa Lớp ${i} (đến ${prevEnd} m) và Lớp ${i + 1} (từ ${z0} m).`
+                });
+              }
+            }
+          }
+        }
+      }
+
+      const zMax = layers.length > 0 ? Number(layers[layers.length - 1].zEnd) : 0;
+      if (errors.length === 0 && Number.isFinite(L) && L > zMax + 1e-6) {
+        errors.push({
+          field: `input-L`,
+          message: `Chiều dài cọc L = ${L} m vượt quá chiều sâu đáy hố khoan địa chất (${zMax} m). Vui lòng giảm L hoặc bổ sung lớp đất sâu hơn.`
+        });
+      }
+
+      if (errors.length === 0 && Number.isFinite(b) && Number.isFinite(L)) {
+        const D = b / 1000;
+        if (L + D > zMax + 1e-6) {
+          warnings.push(`Hố khoan kết thúc tại ${fmtNum(zMax, 2)} m, nhỏ hơn L + 1D = ${fmtNum(L + D, 2)} m; chỉ số N_p được lấy bình quân gia quyền trên đoạn hiện có [${fmtNum(Math.max(0, L - D), 2)}; ${fmtNum(zMax, 2)}] m.`);
+        }
+      }
+
+      return {
+        isValid: errors.length === 0,
+        errors,
+        warnings,
+        invalidLayerIndices,
+        zMax
+      };
+    }
+
+    // =========================================================================
+    // 4. PURE AIJ SPT CALCULATION ENGINE
+    // =========================================================================
+    function solvePileAIJ(bMm, LM, Ptt, Fs, layers) {
+      const D = bMm / 1000;
+      const Ap = D * D;
+      const U = 4 * D;
+      const zMax = layers[layers.length - 1].zEnd;
+
+      // Step 1: Tip zone [L - 1D, L + 1D]
+      const zTipTop = Math.max(0, LM - D);
+      const zTipBot = Math.min(zMax, LM + D);
+      const zTipBotIdeal = LM + D;
+
+      const tipSegments = [];
+      let sumNZ = 0;
+      let sumZ = 0;
+
+      for (let i = 0; i < layers.length; i++) {
+        const lay = layers[i];
+        const overlapStart = Math.max(zTipTop, lay.zStart);
+        const overlapEnd = Math.min(zTipBot, lay.zEnd);
+        const dz = Math.max(0, overlapEnd - overlapStart);
+        if (dz > 1e-9) {
+          tipSegments.push({
+            index: i + 1,
+            name: lay.name,
+            from: overlapStart,
+            to: overlapEnd,
+            dz,
+            N: lay.N
+          });
+          sumNZ += lay.N * dz;
+          sumZ += dz;
+        }
+      }
+
+      const Np = sumZ > 0 ? (sumNZ / sumZ) : 0;
+      const qpRaw = 300 * Np;
+      const qpCapped = qpRaw > 7500;
+      const qp = Math.min(qpRaw, 7500);
+      const Rp = qp * Ap;
+
+      // Step 2: Shaft friction Rf = U * sum(f_si * L_si)
+      const shaftSegments = [];
+      let sumFsiLsi = 0;
+
+      for (let i = 0; i < layers.length; i++) {
+        const lay = layers[i];
+        const segStart = lay.zStart;
+        const segEnd = Math.min(LM, lay.zEnd);
+        const Lsi = Math.max(0, segEnd - segStart);
+        if (Lsi > 1e-9) {
+          const isCohesive = lay.type === `cohesive`;
+          const fsiRaw = isCohesive ? 10 * lay.N : 2 * lay.N;
+          const fsiLimit = isCohesive ? 150 : 100;
+          const fsiCapped = fsiRaw > fsiLimit;
+          const fsi = Math.min(fsiRaw, fsiLimit);
+          const Rfi = U * fsi * Lsi;
+          sumFsiLsi += fsi * Lsi;
+
+          shaftSegments.push({
+            index: i + 1,
+            name: lay.name,
+            type: lay.type,
+            typeLabel: isCohesive ? `Đất dính` : `Đất rời`,
+            formulaText: isCohesive ? `min(10×${lay.N}, 150)` : `min(2×${lay.N}, 100)`,
+            from: segStart,
+            to: segEnd,
+            Lsi,
+            N: lay.N,
+            fsiRaw,
+            fsiLimit,
+            fsiCapped,
+            fsi,
+            Rfi
+          });
+        }
+      }
+
+      const Rf = U * sumFsiLsi;
+
+      // Step 3: Ultimate capacity Ru = Rp + Rf
+      const Ru = Rp + Rf;
+      const rpPct = Ru > 0 ? (Rp / Ru) * 100 : 0;
+      const rfPct = Ru > 0 ? (Rf / Ru) * 100 : 0;
+
+      // Step 4: Allowable capacity Rcp = Ru / Fs & Check Rcp >= Ptt
+      const Rcp = Ru / Fs;
+      const isPass = Rcp >= Ptt;
+      const utilizationPct = Rcp > 0 ? (Ptt / Rcp) * 100 : Infinity;
+      const margin = Rcp - Ptt;
+      const FsActual = Ptt > 0 ? Ru / Ptt : Infinity;
+
+      return {
+        bMm,
+        LM,
+        Ptt,
+        Fs,
+        D,
+        Ap,
+        U,
+        zMax,
+        zTipTop,
+        zTipBot,
+        zTipBotIdeal,
+        tipTruncated: LM + D > zMax + 1e-6,
+        tipSegments,
+        Np,
+        qpRaw,
+        qpCapped,
+        qp,
+        Rp,
+        shaftSegments,
+        sumFsiLsi,
+        Rf,
+        Ru,
+        rpPct,
+        rfPct,
+        Rcp,
+        isPass,
+        utilizationPct,
+        margin,
+        FsActual
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      const validation = validateInputs(appState);
+
+      // Update derived strip if b and L are numeric
+      const bVal = Number(appState.b);
+      const LVal = Number(appState.L);
+      const geoStrip = document.getElementById(`derived-geo-strip`);
+      if (geoStrip) {
+        if (Number.isFinite(bVal) && bVal > 0 && Number.isFinite(LVal) && LVal > 0) {
+          const D = bVal / 1000;
+          const Ap = D * D;
+          const U = 4 * D;
+          geoStrip.innerHTML = `
+            <span><strong>D</strong> = ${fmtNum(D, 3)} m</span>
+            <span><strong>A_p = b²</strong> = ${fmtNum(Ap, 4)} m²</span>
+            <span><strong>U = 4b</strong> = ${fmtNum(U, 3)} m</span>
+            <span><strong>Vùng mũi [L−D; L+D]</strong> = [${fmtNum(Math.max(0, LVal - D), 2)}; ${fmtNum(LVal + D, 2)}] m</span>
+          `;
+        } else {
+          geoStrip.innerHTML = `<span>Vui lòng nhập b &gt; 0 và L &gt; 0 để xác định đặc trưng hình học cọc.</span>`;
+        }
+      }
+
+      // Highlight invalid fields
+      [`input-b`, `input-L`, `input-Ptt`, `input-Fs`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove(`is-invalid`);
+      });
+      validation.errors.forEach(err => {
+        if (err.field) {
+          const el = document.getElementById(err.field);
+          if (el) el.classList.add(`is-invalid`);
+        }
+      });
+
+      // Update soil table row error highlights without blowing away focus if user is typing
+      updateSoilRowHighlights(validation.invalidLayerIndices);
+
+      const depthNote = document.getElementById(`borehole-depth-note`);
+      if (depthNote) {
+        depthNote.textContent = `Chiều sâu hố khoan: ${fmtNum(validation.zMax, 1)} m (${appState.layers.length} lớp)`;
+      }
+
+      // Update slider max dynamically to borehole depth
+      const sliderL = document.getElementById(`slider-L`);
+      if (sliderL && validation.zMax > 1) {
+        sliderL.max = String(validation.zMax);
+      }
+
+      // Render Input Guard banner
+      renderGuardBanner(validation);
+
+      if (!validation.isValid) {
+        renderInvalidState(validation);
+        return;
+      }
+
+      // Run valid computation
+      const res = solvePileAIJ(
+        Number(appState.b),
+        Number(appState.L),
+        Number(appState.P_tt),
+        Number(appState.F_s),
+        appState.layers.map(l => ({
+          name: l.name,
+          zStart: Number(l.zStart),
+          zEnd: Number(l.zEnd),
+          N: Number(l.N),
+          type: l.type
+        }))
+      );
+
+      renderVerdictAndKPIs(res);
+      renderWhiteBox(res);
+      renderSoilPileSVG(res);
+      renderDepthChart(res);
+      renderSensitivitySection(res);
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function setGuardBannerIcon(banner, iconName) {
+      const existing = banner.querySelector(`i, svg`);
+      const iconEl = document.createElement(`i`);
+      iconEl.setAttribute(`data-lucide`, iconName);
+      iconEl.setAttribute(`aria-hidden`, `true`);
+      if (existing) {
+        existing.replaceWith(iconEl);
+      } else {
+        banner.prepend(iconEl);
+      }
+    }
+
+    function renderGuardBanner(validation) {
+      const banner = document.getElementById(`input-guard-banner`);
+      const content = document.getElementById(`input-guard-content`);
+      if (!banner || !content) return;
+
+      banner.classList.remove(`has-errors`, `has-warning`);
+
+      if (!validation.isValid) {
+        banner.classList.add(`has-errors`);
+        const itemsHtml = validation.errors
+          .map(e => `<li>${escapeHtml(e.message)}</li>`)
+          .join(``);
+        content.innerHTML = `
+          <strong>Cảnh báo Kiểm soát Đầu vào (Input Guard) — Phát hiện ${validation.errors.length} lỗi:</strong>
+          <ul class="guard-list">${itemsHtml}</ul>
+        `;
+        setGuardBannerIcon(banner, `alert-octagon`);
+      } else if (validation.warnings.length > 0) {
+        banner.classList.add(`has-warning`);
+        const itemsHtml = validation.warnings
+          .map(w => `<li>${escapeHtml(w)}</li>`)
+          .join(``);
+        content.innerHTML = `
+          <strong>Kiểm soát Đầu vào (Input Guard): Hợp lệ kèm lưu ý kỹ thuật</strong>
+          <ul class="guard-list">${itemsHtml}</ul>
+        `;
+        setGuardBannerIcon(banner, `alert-triangle`);
+      } else {
+        content.innerHTML = `
+          <strong>Kiểm soát Đầu vào (Input Guard): Hợp lệ</strong> —
+          b = ${fmtNum(Number(appState.b), 0)} mm, L = ${fmtNum(Number(appState.L), 2)} m, P_tt = ${fmtNum(Number(appState.P_tt), 1)} kN, F_s = ${fmtNum(Number(appState.F_s), 2)};
+          ${appState.layers.length} lớp địa chất liên tục không chồng lấp từ 0.0 m đến ${fmtNum(validation.zMax, 1)} m.
+        `;
+        setGuardBannerIcon(banner, `shield-check`);
+      }
+    }
+
+    function renderInvalidState(validation) {
+      const vCard = document.getElementById(`verdict-card`);
+      const vTitle = document.getElementById(`verdict-title`);
+      const vComp = document.getElementById(`verdict-comparison`);
+      const vReason = document.getElementById(`verdict-reason`);
+
+      if (vCard) {
+        vCard.classList.remove(`is-pass`);
+        vCard.classList.add(`is-fail`);
+      }
+      if (vTitle) vTitle.textContent = `DỮ LIỆU KHÔNG HỢP LỆ`;
+      if (vComp) vComp.textContent = `Đã chặn tính toán`;
+      if (vReason) vReason.textContent = `Khắc phục các cảnh báo màu đỏ ở khung Input Guard để hiển thị kết quả.`;
+
+      [`kpi-rp`, `kpi-rf`, `kpi-ru`, `kpi-rcp`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = `—`;
+      });
+      [`kpi-rp-sub`, `kpi-rf-sub`, `kpi-ru-sub`, `kpi-rcp-sub`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = `Chờ dữ liệu hợp lệ`;
+      });
+
+      const wb = document.getElementById(`whitebox-container`);
+      if (wb) {
+        wb.innerHTML = `
+          <div class="guard-banner has-errors">
+            <div>
+              <strong>Thuyết minh tạm dừng tính toán:</strong> Vui lòng chỉnh sửa dữ liệu đầu vào theo danh sách lỗi ở khung Kiểm soát Đầu vào (Input Guard) phía trên.
+            </div>
+          </div>
+        `;
+      }
+
+      const svg = document.getElementById(`pile-soil-svg`);
+      if (svg) {
+        svg.innerHTML = `<text x="260" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="${getToken(`--error`)}">Địa tầng hoặc thông số cọc chưa hợp lệ — tạm dừng vẽ mặt cắt.</text>`;
+      }
+
+      if (depthChartInstance) {
+        depthChartInstance.destroy();
+        depthChartInstance = null;
+      }
+      if (sensitivityChartInstance) {
+        sensitivityChartInstance.destroy();
+        sensitivityChartInstance = null;
+      }
+
+      const notes = document.getElementById(`depth-chart-notes`);
+      if (notes) {
+        notes.innerHTML = `<div style="color: var(--error);"><strong>Tạm dừng biểu đồ:</strong> Vui lòng chỉnh sửa các lỗi trong bảng địa chất hoặc thông số cọc để vẽ lại biểu đồ theo độ sâu.</div>`;
+      }
+
+      const tbody = document.getElementById(`sensitivity-table-body`);
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 1.5rem; color: var(--error);">Không thể khảo sát 21 trường hợp khi dữ liệu đầu vào chưa hợp lệ.</td></tr>`;
+      }
+      lastValidSensitivityRows = [];
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderVerdictAndKPIs(res) {
+      const vCard = document.getElementById(`verdict-card`);
+      const vTitle = document.getElementById(`verdict-title`);
+      const vComp = document.getElementById(`verdict-comparison`);
+      const vReason = document.getElementById(`verdict-reason`);
+
+      if (vCard) {
+        vCard.classList.toggle(`is-pass`, res.isPass);
+        vCard.classList.toggle(`is-fail`, !res.isPass);
+      }
+      if (vTitle) {
+        vTitle.textContent = res.isPass ? `ĐẠT YÊU CẦU` : `KHÔNG ĐẠT`;
+      }
+      if (vComp) {
+        const sign = res.isPass ? `≥` : `<`;
+        vComp.textContent = `R_cp = ${fmtNum(res.Rcp, 1)} ${sign} P_tt = ${fmtNum(res.Ptt, 1)} kN`;
+      }
+      if (vReason) {
+        if (res.isPass) {
+          vReason.textContent = `Dư +${fmtNum(res.margin, 1)} kN (tải đạt ${fmtNum(res.utilizationPct, 1)}% sức chịu tải cho phép; F_s,thực = ${fmtNum(res.FsActual, 2)}).`;
+        } else {
+          vReason.textContent = `Thiếu ${fmtNum(Math.abs(res.margin), 1)} kN (vượt ${fmtNum(res.utilizationPct - 100, 1)}% R_cp; F_s,thực = ${fmtNum(res.FsActual, 2)} < ${fmtNum(res.Fs, 2)}). Kiến nghị tăng L hoặc cạnh b.`;
+        }
+      }
+
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setTxt(`kpi-rp`, `${fmtNum(res.Rp, 1)} kN`);
+      setTxt(`kpi-rp-sub`, `q_p = ${fmtNum(res.qp, 0)} kN/m² · ${fmtNum(res.rpPct, 1)}% R_u`);
+
+      setTxt(`kpi-rf`, `${fmtNum(res.Rf, 1)} kN`);
+      setTxt(`kpi-rf-sub`, `U = ${fmtNum(res.U, 2)} m · ${fmtNum(res.rfPct, 1)}% R_u`);
+
+      setTxt(`kpi-ru`, `${fmtNum(res.Ru, 1)} kN`);
+      setTxt(`kpi-ru-sub`, `N_p = ${fmtNum(res.Np, 2)} · D = ${fmtNum(res.D, 2)} m`);
+
+      setTxt(`kpi-rcp`, `${fmtNum(res.Rcp, 1)} kN`);
+      setTxt(`kpi-rcp-sub`, `F_s = ${fmtNum(res.Fs, 2)} · P_tt = ${fmtNum(res.Ptt, 1)} kN`);
+    }
+
+    function renderWhiteBox(res) {
+      const container = document.getElementById(`whitebox-container`);
+      if (!container) return;
+
+      const tipRowsHtml = res.tipSegments.map(seg => `
+        <tr>
+          <td>Lớp ${seg.index}: ${escapeHtml(seg.name)}</td>
+          <td class="num">${fmtNum(seg.from, 2)} – ${fmtNum(seg.to, 2)}</td>
+          <td class="num">${fmtNum(seg.dz, 2)}</td>
+          <td class="num">${fmtNum(seg.N, 1)}</td>
+          <td class="num">${fmtNum(seg.N * seg.dz, 2)}</td>
+        </tr>
+      `).join(``);
+
+      const totalTipDz = res.tipSegments.reduce((acc, s) => acc + s.dz, 0);
+      const totalTipNDz = res.tipSegments.reduce((acc, s) => acc + s.N * s.dz, 0);
+
+      const shaftRowsHtml = res.shaftSegments.map(seg => `
+        <tr>
+          <td>Lớp ${seg.index}</td>
+          <td class="num">${fmtNum(seg.from, 2)}–${fmtNum(seg.to, 2)}</td>
+          <td class="num">${fmtNum(seg.Lsi, 2)}</td>
+          <td>${seg.typeLabel}</td>
+          <td class="num">${fmtNum(seg.N, 1)}</td>
+          <td class="mono-num" style="font-size:0.8rem;">${seg.formulaText}</td>
+          <td class="num">${fmtNum(seg.fsi, 1)}${seg.fsiCapped ? ` <span class="cap-badge">Max</span>` : ``}</td>
+          <td class="num">${fmtNum(seg.Rfi, 1)}</td>
+        </tr>
+      `).join(``);
+
+      container.innerHTML = `
+        <!-- Bước 1 -->
+        <div class="calc-step">
+          <div class="calc-step-head">
+            <h3 class="calc-step-title">Bước 1: Xác định N_p vùng mũi cọc &amp; Sức kháng mũi R_p</h3>
+            <span class="calc-step-result-tag tabular">R_p = ${fmtNum(res.Rp, 2)} kN</span>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">Diện tích mũi cọc: A_p = b² = (${fmtNum(res.D, 3)})²</span>
+              <span class="formula-val tabular">${fmtNum(res.Ap, 4)} m²</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">Vùng ảnh hưởng mũi cọc [L − 1D ; L + 1D] = [${fmtNum(res.zTipTop, 2)} ; ${fmtNum(res.zTipBot, 2)}] m</span>
+              <span class="formula-val tabular">Δz_tổng = ${fmtNum(totalTipDz, 2)} m</span>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin: 0.5rem 0;">
+            <table class="academic-table">
+              <thead>
+                <tr>
+                  <th>Lớp trong vùng mũi</th>
+                  <th class="num">Đoạn (m)</th>
+                  <th class="num">Δz_i (m)</th>
+                  <th class="num">N_i</th>
+                  <th class="num">N_i · Δz_i</th>
+                </tr>
+              </thead>
+              <tbody>${tipRowsHtml}</tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">Tổng hợp bình quân gia quyền</td>
+                  <td class="num">${fmtNum(totalTipDz, 2)}</td>
+                  <td class="num">N_p = ${fmtNum(res.Np, 2)}</td>
+                  <td class="num">${fmtNum(totalTipNDz, 2)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">N_p = Σ(N_i·Δz_i) / ΣΔz_i = ${fmtNum(totalTipNDz, 2)} / ${fmtNum(totalTipDz, 2)}</span>
+              <span class="formula-val tabular">${fmtNum(res.Np, 2)}</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">q_p = min(300 × N_p, 7500) = min(${fmtNum(res.qpRaw, 1)}, 7500) ${res.qpCapped ? `<span class="cap-badge">Khống chế ≤ 7500</span>` : ``}</span>
+              <span class="formula-val tabular">${fmtNum(res.qp, 1)} kN/m²</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">R_p = q_p × A_p = ${fmtNum(res.qp, 1)} × ${fmtNum(res.Ap, 4)}</span>
+              <span class="formula-val tabular">${fmtNum(res.Rp, 2)} kN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bước 2 -->
+        <div class="calc-step">
+          <div class="calc-step-head">
+            <h3 class="calc-step-title">Bước 2: Tính Sức kháng ma sát thành cọc R_f</h3>
+            <span class="calc-step-result-tag tabular">R_f = ${fmtNum(res.Rf, 2)} kN</span>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">Chu vi thân cọc: U = 4 × b = 4 × ${fmtNum(res.D, 3)}</span>
+              <span class="formula-val tabular">${fmtNum(res.U, 3)} m</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">Quy tắc AIJ: Đất dính f_si = min(10·N_i, 150) kPa · Đất rời f_si = min(2·N_i, 100) kPa</span>
+              <span class="formula-val tabular"></span>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin: 0.5rem 0;">
+            <table class="academic-table">
+              <thead>
+                <tr>
+                  <th>Lớp</th>
+                  <th class="num">Đoạn (m)</th>
+                  <th class="num">L_si (m)</th>
+                  <th>Loại</th>
+                  <th class="num">N_i</th>
+                  <th>f_si công thức</th>
+                  <th class="num">f_si (kPa)</th>
+                  <th class="num">U·f_si·L_si (kN)</th>
+                </tr>
+              </thead>
+              <tbody>${shaftRowsHtml}</tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">Tổng chiều dài cọc L</td>
+                  <td class="num">${fmtNum(res.LM, 2)}</td>
+                  <td colspan="4">Σ(f_si·L_si) = ${fmtNum(res.sumFsiLsi, 2)} kN/m</td>
+                  <td class="num">${fmtNum(res.Rf, 2)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">R_f = U × Σ(f_si × L_si) = ${fmtNum(res.U, 3)} × ${fmtNum(res.sumFsiLsi, 2)}</span>
+              <span class="formula-val tabular">${fmtNum(res.Rf, 2)} kN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bước 3 -->
+        <div class="calc-step">
+          <div class="calc-step-head">
+            <h3 class="calc-step-title">Bước 3: Xác định Sức chịu tải cực hạn R_u</h3>
+            <span class="calc-step-result-tag tabular">R_u = ${fmtNum(res.Ru, 2)} kN</span>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">R_u = R_p + R_f = ${fmtNum(res.Rp, 2)} + ${fmtNum(res.Rf, 2)}</span>
+              <span class="formula-val tabular">${fmtNum(res.Ru, 2)} kN</span>
+            </div>
+          </div>
+          <div class="share-bar-wrap">
+            <div class="share-bar-track" aria-label="Tỷ trọng đóng góp của R_p và R_f">
+              <div class="share-bar-rp" style="width: ${res.rpPct.toFixed(1)}%;"></div>
+              <div class="share-bar-rf" style="width: ${res.rfPct.toFixed(1)}%;"></div>
+            </div>
+            <div class="share-legend tabular">
+              <span><strong>Mũi cọc R_p:</strong> ${fmtNum(res.rpPct, 1)}% (${fmtNum(res.Rp, 1)} kN)</span>
+              <span><strong>Ma sát thành R_f:</strong> ${fmtNum(res.rfPct, 1)}% (${fmtNum(res.Rf, 1)} kN)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bước 4 -->
+        <div class="calc-step" style="border-left-color: ${res.isPass ? `var(--positive)` : `var(--error)`};">
+          <div class="calc-step-head">
+            <h3 class="calc-step-title">Bước 4: Sức chịu tải cho phép R_cp &amp; Kiểm tra điều kiện</h3>
+            <span class="status-pill ${res.isPass ? `pass` : `fail`}">${res.isPass ? `ĐẠT YÊU CẦU` : `KHÔNG ĐẠT`}</span>
+          </div>
+          <div class="formula-block">
+            <div class="formula-line">
+              <span class="formula-eq">R_cp = R_u / F_s = ${fmtNum(res.Ru, 2)} / ${fmtNum(res.Fs, 2)}</span>
+              <span class="formula-val tabular">${fmtNum(res.Rcp, 2)} kN</span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">Kiểm tra: R_cp (${fmtNum(res.Rcp, 2)} kN) ${res.isPass ? `≥` : `<`} P_tt (${fmtNum(res.Ptt, 2)} kN)</span>
+              <span class="formula-val tabular" style="color: ${res.isPass ? `var(--positive)` : `var(--error)`};">
+                ${res.isPass ? `Dư +${fmtNum(res.margin, 2)} kN` : `Thiếu ${fmtNum(Math.abs(res.margin), 2)} kN`}
+              </span>
+            </div>
+            <div class="formula-line">
+              <span class="formula-eq">Hệ số an toàn thực tế: F_s,thực = R_u / P_tt = ${fmtNum(res.Ru, 2)} / ${fmtNum(res.Ptt, 2)}</span>
+              <span class="formula-val tabular">${fmtNum(res.FsActual, 2)} (${res.FsActual >= res.Fs ? `≥` : `<`} ${fmtNum(res.Fs, 2)})</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. SVG BOREHOLE & PILE SCHEMATIC
+    // =========================================================================
+    function renderSoilPileSVG(res) {
+      const svg = document.getElementById(`pile-soil-svg`);
+      if (!svg) return;
+
+      const W = 520;
+      const H = 360;
+      const topPad = 36;
+      const botPad = 24;
+      const drawH = H - topPad - botPad;
+      const zMax = Math.max(res.zMax, 1);
+      const scaleY = z => topPad + (z / zMax) * drawH;
+
+      const leftAxisX = 48;
+      const soilLeft = 56;
+      const soilWidth = 446;
+      const pileCenterX = 165;
+      const pileW = Math.max(18, Math.min(44, (res.bMm / 450) * 32));
+      const pileX = pileCenterX - pileW / 2;
+
+      const cPrimary = getToken(`--primary`);
+      const cBrass = getToken(`--outline`);
+      const cText = getToken(`--on-surface`);
+      const cMuted = getToken(`--on-surface-variant`);
+      const cHairline = getToken(`--outline-variant`);
+      const cClaySoft = getToken(`--soil-clay-soft`);
+      const cClayFirm = getToken(`--soil-clay-firm`);
+      const cSandLoose = getToken(`--soil-sand-loose`);
+      const cSandDense = getToken(`--soil-sand-dense`);
+      const cPileFill = getToken(`--pile-concrete`);
+      const cPass = getToken(`--positive`);
+      const cFail = getToken(`--error`);
+
+      let strataSvg = ``;
+      const layers = appState.layers;
+
+      for (let i = 0; i < layers.length; i++) {
+        const lay = layers[i];
+        const y0 = scaleY(Number(lay.zStart));
+        const y1 = scaleY(Number(lay.zEnd));
+        const h = Math.max(1, y1 - y0);
+        const nVal = Number(lay.N);
+        let fillCol = cClaySoft;
+        if (lay.type === `cohesive`) {
+          fillCol = nVal >= 12 ? cClayFirm : cClaySoft;
+        } else {
+          fillCol = nVal >= 25 ? cSandDense : cSandLoose;
+        }
+
+        strataSvg += `<rect x="${soilLeft}" y="${y0.toFixed(1)}" width="${soilWidth}" height="${h.toFixed(1)}" fill="${fillCol}" stroke="${cHairline}" stroke-width="1" />`;
+
+        // Depth tick label on left
+        strataSvg += `<line x1="${leftAxisX - 4}" y1="${y0.toFixed(1)}" x2="${soilLeft}" y2="${y0.toFixed(1)}" stroke="${cMuted}" stroke-width="1" />`;
+        strataSvg += `<text x="${leftAxisX - 7}" y="${(y0 + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="${cMuted}">${fmtNum(Number(lay.zStart), 1)}</text>`;
+
+        // Layer label on the right side
+        if (h >= 16) {
+          const midY = y0 + h / 2 + 4;
+          const typeTxt = lay.type === `cohesive` ? `Đất dính` : `Đất rời`;
+          strataSvg += `<text x="235" y="${midY.toFixed(1)}" font-size="11" font-weight="700" fill="${cText}">Lớp ${i + 1}: ${escapeHtml(lay.name)}</text>`;
+          strataSvg += `<text x="494" y="${midY.toFixed(1)}" text-anchor="end" font-size="10.5" fill="${cMuted}">${typeTxt} · N=${nVal}</text>`;
+        }
+      }
+
+      // Final depth tick
+      const yBot = scaleY(zMax);
+      strataSvg += `<line x1="${leftAxisX - 4}" y1="${yBot.toFixed(1)}" x2="${soilLeft}" y2="${yBot.toFixed(1)}" stroke="${cMuted}" stroke-width="1" />`;
+      strataSvg += `<text x="${leftAxisX - 7}" y="${(yBot + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="${cMuted}">${fmtNum(zMax, 1)}m</text>`;
+
+      // Tip influence zone [zTipTop, zTipBot]
+      const yTipTop = scaleY(res.zTipTop);
+      const yTipBot = scaleY(res.zTipBot);
+      const tipZoneH = Math.max(4, yTipBot - yTipTop);
+      const tipZoneSvg = `
+        <rect x="${pileX - 28}" y="${yTipTop.toFixed(1)}" width="${pileW + 56}" height="${tipZoneH.toFixed(1)}"
+              fill="${cBrass}" fill-opacity="0.24" stroke="${cBrass}" stroke-width="1.4" stroke-dasharray="4 2" />
+        <text x="${pileX - 32}" y="${((yTipTop + yTipBot) / 2 + 4).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="${cPrimary}">±1D</text>
+      `;
+
+      // Pile shaft from 0 to L
+      const yPileTop = scaleY(0) - 10;
+      const yPileBot = scaleY(res.LM);
+      const pileH = yPileBot - yPileTop;
+      const statusCol = res.isPass ? cPass : cFail;
+
+      const pileSvg = `
+        <!-- Load arrow -->
+        <line x1="${pileCenterX}" y1="6" x2="${pileCenterX}" y2="${yPileTop - 2}" stroke="${statusCol}" stroke-width="2.5" />
+        <polygon points="${pileCenterX - 5},${yPileTop - 7} ${pileCenterX + 5},${yPileTop - 7} ${pileCenterX},${yPileTop}" fill="${statusCol}" />
+        <text x="${pileCenterX + 10}" y="18" font-size="11" font-weight="700" fill="${statusCol}">P_tt = ${fmtNum(res.Ptt, 0)} kN</text>
+
+        <!-- Pile body -->
+        <rect x="${pileX.toFixed(1)}" y="${yPileTop.toFixed(1)}" width="${pileW.toFixed(1)}" height="${pileH.toFixed(1)}"
+              fill="${cPileFill}" stroke="${cPrimary}" stroke-width="2" />
+        <!-- Pile cap / head -->
+        <rect x="${(pileX - 6).toFixed(1)}" y="${(yPileTop - 3).toFixed(1)}" width="${(pileW + 12).toFixed(1)}" height="8"
+              fill="${cPrimary}" rx="1.5" />
+
+        <!-- Pile tip depth marker -->
+        <line x1="${leftAxisX}" y1="${yPileBot.toFixed(1)}" x2="${pileX + pileW + 24}" y2="${yPileBot.toFixed(1)}"
+              stroke="${cPrimary}" stroke-width="1.5" stroke-dasharray="3 2" />
+        <text x="${pileX + pileW + 28}" y="${(yPileBot + 4).toFixed(1)}" font-size="10.5" font-weight="700" fill="${cPrimary}">
+          L = ${fmtNum(res.LM, 1)} m (N_p = ${fmtNum(res.Np, 1)})
+        </text>
+      `;
+
+      svg.innerHTML = `
+        <line x1="${leftAxisX}" y1="${topPad}" x2="${leftAxisX}" y2="${yBot}" stroke="${cMuted}" stroke-width="1.2" />
+        <text x="${leftAxisX}" y="${topPad - 12}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${cMuted}">z (m)</text>
+        ${strataSvg}
+        ${tipZoneSvg}
+        ${pileSvg}
+      `;
+    }
+
+    // =========================================================================
+    // 7. DEPTH PROFILE CHART (Chart.js WITH INVERTED Y-AXIS)
+    // =========================================================================
+    function renderDepthChart(res) {
+      const canvas = document.getElementById(`depth-chart-canvas`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const zMax = res.zMax;
+      const step = zMax <= 20 ? 0.5 : 1.0;
+      const depths = [];
+      for (let z = 0.5; z <= zMax + 1e-6; z += step) {
+        depths.push(Number(z.toFixed(2)));
+      }
+      if (depths.length === 0 || Math.abs(depths[depths.length - 1] - zMax) > 1e-4) {
+        depths.push(Number(zMax.toFixed(2)));
+      }
+      // Ensure design length L is included on the curve
+      if (!depths.some(d => Math.abs(d - res.LM) < 1e-4)) {
+        depths.push(Number(res.LM.toFixed(2)));
+        depths.sort((a, b) => a - b);
+      }
+
+      const layers = appState.layers.map(l => ({
+        name: l.name,
+        zStart: Number(l.zStart),
+        zEnd: Number(l.zEnd),
+        N: Number(l.N),
+        type: l.type
+      }));
+
+      const ruPts = [];
+      const rpPts = [];
+      const rfPts = [];
+      const reqRu = res.Ptt * res.Fs;
+      let minPassDepth = null;
+
+      depths.forEach(z => {
+        const s = solvePileAIJ(res.bMm, z, res.Ptt, res.Fs, layers);
+        ruPts.push({ x: Number(s.Ru.toFixed(1)), y: z });
+        rpPts.push({ x: Number(s.Rp.toFixed(1)), y: z });
+        rfPts.push({ x: Number(s.Rf.toFixed(1)), y: z });
+        if (minPassDepth === null && s.Rcp >= res.Ptt) {
+          minPassDepth = z;
+        }
+      });
+
+      const thresholdLine = [
+        { x: Number(reqRu.toFixed(1)), y: depths[0] },
+        { x: Number(reqRu.toFixed(1)), y: zMax }
+      ];
+
+      const designPoint = [{ x: Number(res.Ru.toFixed(1)), y: res.LM }];
+
+      const cData1 = getToken(`--data-1`);
+      const cData2 = getToken(`--data-2`);
+      const cData3 = getToken(`--data-3`);
+      const cThresh = getToken(`--data-threshold`);
+      const cGrid = getToken(`--outline-variant`);
+      const cInk = getToken(`--on-surface`);
+
+      if (depthChartInstance) {
+        depthChartInstance.destroy();
+      }
+
+      depthChartInstance = new Chart(canvas.getContext(`2d`), {
+        type: `line`,
+        data: {
+          datasets: [
+            {
+              label: `Tổng cực hạn R_u (kN)`,
+              data: ruPts,
+              borderColor: cData1,
+              backgroundColor: cData1,
+              borderWidth: 2.5,
+              pointRadius: 2,
+              pointHoverRadius: 5,
+              tension: 0.1
+            },
+            {
+              label: `Sức kháng mũi R_p (kN)`,
+              data: rpPts,
+              borderColor: cData2,
+              backgroundColor: cData2,
+              borderWidth: 2,
+              pointRadius: 1.5,
+              pointHoverRadius: 4,
+              tension: 0.1
+            },
+            {
+              label: `Ma sát thành R_f (kN)`,
+              data: rfPts,
+              borderColor: cData3,
+              backgroundColor: cData3,
+              borderWidth: 2,
+              pointRadius: 1.5,
+              pointHoverRadius: 4,
+              tension: 0.1
+            },
+            {
+              label: `Ngưỡng yêu cầu (P_tt × F_s = ${fmtNum(reqRu, 0)} kN)`,
+              data: thresholdLine,
+              borderColor: cThresh,
+              borderWidth: 1.8,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: `Vị trí thiết kế L = ${fmtNum(res.LM, 1)} m`,
+              data: designPoint,
+              borderColor: cData1,
+              backgroundColor: cData2,
+              borderWidth: 2.5,
+              pointRadius: 7,
+              pointHoverRadius: 9,
+              showLine: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: `nearest`, intersect: false },
+          plugins: {
+            legend: {
+              position: `top`,
+              labels: {
+                font: { family: `'Times New Roman', serif`, size: 13 },
+                color: cInk,
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              callbacks: {
+                title: items => {
+                  const yVal = items[0]?.parsed?.y;
+                  return `Độ sâu mũi cọc z = ${fmtNum(yVal, 2)} m`;
+                },
+                label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.x, 1)} kN`
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: `linear`,
+              position: `top`,
+              min: 0,
+              title: {
+                display: true,
+                text: `Sức chịu tải dọc trục (kN)`,
+                font: { family: `'Times New Roman', serif`, size: 13, weight: `bold` },
+                color: cInk
+              },
+              grid: { color: cGrid },
+              ticks: { color: cInk }
+            },
+            y: {
+              type: `linear`,
+              reverse: true,
+              min: 0,
+              max: zMax,
+              title: {
+                display: true,
+                text: `Độ sâu z (m) — Gốc 0 m trên cùng`,
+                font: { family: `'Times New Roman', serif`, size: 13, weight: `bold` },
+                color: cInk
+              },
+              grid: { color: cGrid },
+              ticks: { color: cInk }
+            }
+          }
+        }
+      });
+
+      const notes = document.getElementById(`depth-chart-notes`);
+      if (notes) {
+        notes.innerHTML = `
+          <div>
+            <strong>Cách đọc biểu đồ:</strong> Trục tung được <em>đảo ngược</em> với mặt đất 0.0 m ở trên cùng và độ sâu tăng dần xuống dưới, phản ánh đúng mặt cắt địa chất thực tế.
+          </div>
+          <div>
+            <strong>Ngưỡng đạt tải:</strong> Cọc đạt yêu cầu khi đường <strong>R_u(z)</strong> vượt sang phải đường nét đứt đỏ <strong>P_tt × F_s = ${fmtNum(reqRu, 1)} kN</strong>.
+          </div>
+          <div>
+            <strong>Độ sâu tối thiểu đạt tải:</strong>
+            ${minPassDepth !== null
+              ? `Từ độ sâu <strong style="color: var(--positive);">z ≥ ${fmtNum(minPassDepth, 2)} m</strong>, cọc bắt đầu thỏa mãn điều kiện R_cp ≥ P_tt.`
+              : `<strong style="color: var(--error);">Chưa đạt</strong> trong toàn bộ chiều sâu hố khoan (${fmtNum(zMax, 1)} m); cần tăng kích thước tiết diện b.`
+            }
+          </div>
+          <div>
+            <strong>Tại L = ${fmtNum(res.LM, 2)} m:</strong> Mũi cọc đóng góp <strong>${fmtNum(res.rpPct, 1)}%</strong> và ma sát thành đóng góp <strong>${fmtNum(res.rfPct, 1)}%</strong> tổng sức chịu tải cực hạn.
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. 21-CASE SENSITIVITY ANALYSIS & CHART & CSV EXPORT
+    // =========================================================================
+    function build21Lengths(LDesign, deltaL, zMax) {
+      const count = 21;
+      const half = 10;
+      let start = LDesign - half * deltaL;
+
+      if (start < 0.5) {
+        const shiftSteps = Math.ceil((0.5 - start) / deltaL);
+        start += shiftSteps * deltaL;
+      }
+      let end = start + (count - 1) * deltaL;
+      if (end > zMax) {
+        const shiftSteps = Math.ceil((end - zMax) / deltaL);
+        const candidateStart = start - shiftSteps * deltaL;
+        if (candidateStart >= 0.5) {
+          start = candidateStart;
+        }
+      }
+
+      const lengths = [];
+      for (let k = 0; k < count; k++) {
+        lengths.push(Number((start + k * deltaL).toFixed(2)));
+      }
+      return lengths;
+    }
+
+    function renderSensitivitySection(res) {
+      const deltaL = Number(appState.deltaL) || 0.5;
+      const lengths = build21Lengths(res.LM, deltaL, res.zMax);
+      const layers = appState.layers.map(l => ({
+        name: l.name,
+        zStart: Number(l.zStart),
+        zEnd: Number(l.zEnd),
+        N: Number(l.N),
+        type: l.type
+      }));
+
+      const rows = lengths.map((len, idx) => {
+        const outOfRange = len <= 0 || len > res.zMax + 1e-6;
+        if (outOfRange) {
+          return {
+            stt: idx + 1,
+            L: len,
+            isDesign: Math.abs(len - res.LM) < 1e-4,
+            outOfRange: true
+          };
+        }
+        const s = solvePileAIJ(res.bMm, len, res.Ptt, res.Fs, layers);
+        return {
+          stt: idx + 1,
+          L: len,
+          isDesign: Math.abs(len - res.LM) < 1e-4,
+          outOfRange: false,
+          Np: s.Np,
+          qp: s.qp,
+          Rp: s.Rp,
+          Rf: s.Rf,
+          Ru: s.Ru,
+          Rcp: s.Rcp,
+          rpPct: s.rpPct,
+          Ptt: s.Ptt,
+          FsActual: s.FsActual,
+          isPass: s.isPass
+        };
+      });
+
+      lastValidSensitivityRows = rows;
+
+      const tbody = document.getElementById(`sensitivity-table-body`);
+      if (tbody) {
+        tbody.innerHTML = rows.map(r => {
+          if (r.outOfRange) {
+            return `
+              <tr class="row-error">
+                <td class="num">${r.stt}</td>
+                <td class="num">${fmtNum(r.L, 2)}</td>
+                <td colspan="9" style="text-align:center; color: var(--error);">Ngoài phạm vi hố khoan (z_max = ${fmtNum(res.zMax, 1)} m)</td>
+              </tr>
+            `;
+          }
+          return `
+            <tr class="${r.isDesign ? `row-highlight` : ``}" style="cursor:pointer;" onclick="jumpToLength(${r.L})" title="Nhấp để chọn L = ${fmtNum(r.L, 2)} m">
+              <td class="num">${r.stt}</td>
+              <td class="num">${fmtNum(r.L, 2)}${r.isDesign ? ` ★` : ``}</td>
+              <td class="num">${fmtNum(r.Np, 2)}</td>
+              <td class="num">${fmtNum(r.qp, 0)}</td>
+              <td class="num">${fmtNum(r.Rp, 1)}</td>
+              <td class="num">${fmtNum(r.Rf, 1)}</td>
+              <td class="num">${fmtNum(r.Ru, 1)}</td>
+              <td class="num">${fmtNum(r.Rcp, 1)}</td>
+              <td class="num">${fmtNum(r.rpPct, 1)}%</td>
+              <td class="num">${fmtNum(r.FsActual, 2)}</td>
+              <td><span class="status-pill ${r.isPass ? `pass` : `fail`}">${r.isPass ? `ĐẠT` : `KHÔNG ĐẠT`}</span></td>
+            </tr>
+          `;
+        }).join(``);
+      }
+
+      drawSensitivityChart(rows, res.Ptt);
+    }
+
+    function updateSensitivityChartOnly() {
+      const sel = document.getElementById(`select-sens-mode`);
+      if (sel) appState.sensChartMode = sel.value;
+      scheduleSaveState();
+      if (lastValidSensitivityRows.length > 0) {
+        drawSensitivityChart(lastValidSensitivityRows, Number(appState.P_tt));
+      }
+    }
+
+    function drawSensitivityChart(rows, Ptt) {
+      const canvas = document.getElementById(`sensitivity-chart-canvas`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const validRows = rows.filter(r => !r.outOfRange);
+      const labels = validRows.map(r => `${fmtNum(r.L, 1)}m`);
+      const mode = appState.sensChartMode || `ultimate`;
+
+      const cData1 = getToken(`--data-1`);
+      const cData2 = getToken(`--data-2`);
+      const cData3 = getToken(`--data-3`);
+      const cThresh = getToken(`--data-threshold`);
+      const cGrid = getToken(`--outline-variant`);
+      const cInk = getToken(`--on-surface`);
+
+      const datasets = mode === `ultimate`
+        ? [
+            {
+              label: `Tổng cực hạn R_u (kN)`,
+              data: validRows.map(r => Number(r.Ru.toFixed(1))),
+              borderColor: cData1,
+              backgroundColor: cData1,
+              borderWidth: 2.5,
+              pointRadius: validRows.map(r => r.isDesign ? 7 : 3),
+              pointBackgroundColor: validRows.map(r => r.isDesign ? cData2 : cData1),
+              tension: 0.15
+            },
+            {
+              label: `Sức kháng mũi R_p (kN)`,
+              data: validRows.map(r => Number(r.Rp.toFixed(1))),
+              borderColor: cData2,
+              backgroundColor: cData2,
+              borderWidth: 2,
+              pointRadius: 2.5,
+              tension: 0.15
+            },
+            {
+              label: `Ma sát thành R_f (kN)`,
+              data: validRows.map(r => Number(r.Rf.toFixed(1))),
+              borderColor: cData3,
+              backgroundColor: cData3,
+              borderWidth: 2,
+              pointRadius: 2.5,
+              tension: 0.15
+            }
+          ]
+        : [
+            {
+              label: `Sức chịu tải cho phép R_cp (kN)`,
+              data: validRows.map(r => Number(r.Rcp.toFixed(1))),
+              borderColor: cData1,
+              backgroundColor: cData1,
+              borderWidth: 2.5,
+              pointRadius: validRows.map(r => r.isDesign ? 7 : 3.5),
+              pointBackgroundColor: validRows.map(r => r.isDesign ? cData2 : cData1),
+              tension: 0.15
+            },
+            {
+              label: `Tải trọng tính toán P_tt (${fmtNum(Ptt, 0)} kN)`,
+              data: validRows.map(() => Number(Ptt.toFixed(1))),
+              borderColor: cThresh,
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: 0
+            }
+          ];
+
+      if (sensitivityChartInstance) {
+        sensitivityChartInstance.destroy();
+      }
+
+      sensitivityChartInstance = new Chart(canvas.getContext(`2d`), {
+        type: `line`,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: `index`, intersect: false },
+          plugins: {
+            legend: {
+              position: `top`,
+              labels: {
+                font: { family: `'Times New Roman', serif`, size: 13 },
+                color: cInk,
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y, 1)} kN`
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: `Chiều dài cọc L (m) — ★ Điểm vàng đồng là phương án thiết kế hiện tại`,
+                font: { family: `'Times New Roman', serif`, size: 13, weight: `bold` },
+                color: cInk
+              },
+              grid: { color: cGrid },
+              ticks: { color: cInk }
+            },
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: `Sức chịu tải (kN)`,
+                font: { family: `'Times New Roman', serif`, size: 13, weight: `bold` },
+                color: cInk
+              },
+              grid: { color: cGrid },
+              ticks: { color: cInk }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. CSV EXPORT (UTF-8 BOM \uFEFF)
+    // =========================================================================
+    function csvCell(val) {
+      const s = String(val === null || val === undefined ? `` : val);
+      if (s.includes(`,`) || s.includes(`"`) || s.includes(`\n`)) {
+        return `"${s.replace(/"/g, `""`)}"`;
+      }
+      return s;
+    }
+
+    function exportSensitivityCSV() {
+      const toast = document.getElementById(`csv-export-toast`);
+      if (!lastValidSensitivityRows || lastValidSensitivityRows.length === 0) {
+        if (toast) {
+          toast.style.color = `var(--error)`;
+          toast.textContent = `Chưa có dữ liệu hợp lệ để xuất CSV.`;
+        }
+        return;
+      }
+
+      const header = [
+        `STT`,
+        `Chieu_dai_L_m`,
+        `Canh_coc_b_mm`,
+        `N_p`,
+        `q_p_kN_m2`,
+        `R_p_kN`,
+        `R_f_kN`,
+        `R_u_kN`,
+        `He_so_an_toan_F_s`,
+        `R_cp_kN`,
+        `P_tt_kN`,
+        `Ty_le_Rp_Ru_pct`,
+        `F_s_thuc_te`,
+        `Ket_luan`,
+        `Ghi_chu`
+      ];
+
+      const lines = [header.map(csvCell).join(`,`)];
+
+      lastValidSensitivityRows.forEach(r => {
+        if (r.outOfRange) {
+          lines.push([
+            r.stt,
+            r.L.toFixed(2),
+            appState.b,
+            ``, ``, ``, ``, ``,
+            appState.F_s,
+            ``,
+            appState.P_tt,
+            ``, ``,
+            `NGOÀI HỐ KHOAN`,
+            `Vượt chiều sâu hố khoan`
+          ].map(csvCell).join(`,`));
+        } else {
+          lines.push([
+            r.stt,
+            r.L.toFixed(2),
+            appState.b,
+            r.Np.toFixed(2),
+            r.qp.toFixed(1),
+            r.Rp.toFixed(2),
+            r.Rf.toFixed(2),
+            r.Ru.toFixed(2),
+            Number(appState.F_s).toFixed(2),
+            r.Rcp.toFixed(2),
+            r.Ptt.toFixed(2),
+            r.rpPct.toFixed(1),
+            r.FsActual.toFixed(2),
+            r.isPass ? `ĐẠT` : `KHÔNG ĐẠT`,
+            r.isDesign ? `Phương án thiết kế hiện tại` : ``
+          ].map(csvCell).join(`,`));
+        }
+      });
+
+      const csvContent = `\uFEFF` + lines.join(`\r\n`);
+      const filename = `khao_sat_21_coc_AIJ_SPT_b${appState.b}.csv`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename
+        });
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      if (toast) {
+        toast.style.color = `var(--positive)`;
+        toast.textContent = `Đã xuất ${lastValidSensitivityRows.length} trường hợp (${filename}) chuẩn UTF-8 BOM!`;
+        setTimeout(() => {
+          if (toast) toast.textContent = ``;
+        }, 4500);
+      }
+    }
+
+    // =========================================================================
+    // 10. DYNAMIC SOIL TABLE & INPUT HANDLERS (HOISTED)
+    // =========================================================================
+    function buildSoilTableRows() {
+      const tbody = document.getElementById(`soil-table-body`);
+      if (!tbody) return;
+
+      tbody.innerHTML = appState.layers.map((lay, idx) => `
+        <tr data-layer-idx="${idx}">
+          <td class="num" style="font-weight:700;">${idx + 1}</td>
+          <td>
+            <input type="text" class="cell-input" value="${escapeHtml(lay.name)}"
+                   aria-label="Mô tả lớp đất ${idx + 1}"
+                   oninput="updateSoilField(${idx}, 'name', this.value)">
+          </td>
+          <td>
+            <input type="number" step="0.5" min="0" class="cell-input num" value="${lay.zStart}"
+                   aria-label="Độ sâu từ lớp ${idx + 1}"
+                   oninput="updateSoilField(${idx}, 'zStart', this.value)">
+          </td>
+          <td>
+            <input type="number" step="0.5" min="0" class="cell-input num" value="${lay.zEnd}"
+                   aria-label="Độ sâu đến lớp ${idx + 1}"
+                   oninput="updateSoilField(${idx}, 'zEnd', this.value)">
+          </td>
+          <td>
+            <input type="number" step="1" min="0" max="100" class="cell-input num" value="${lay.N}"
+                   aria-label="Chỉ số N-SPT lớp ${idx + 1}"
+                   oninput="updateSoilField(${idx}, 'N', this.value)">
+          </td>
+          <td>
+            <select class="cell-select" aria-label="Loại đất lớp ${idx + 1}"
+                    onchange="updateSoilField(${idx}, 'type', this.value)">
+              <option value="cohesive" ${lay.type === `cohesive` ? `selected` : ``}>Đất dính</option>
+              <option value="cohesionless" ${lay.type === `cohesionless` ? `selected` : ``}>Đất rời</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn btn-danger-ghost" aria-label="Xóa lớp đất ${idx + 1}"
+                    onclick="removeSoilLayer(${idx})" ${appState.layers.length <= 1 ? `disabled` : ``}>
+              ×
+            </button>
+          </td>
+        </tr>
+      `).join(``);
+    }
+
+    function updateSoilRowHighlights(invalidSet) {
+      const rows = document.querySelectorAll(`#soil-table-body tr`);
+      rows.forEach(tr => {
+        const idx = Number(tr.getAttribute(`data-layer-idx`));
+        tr.classList.toggle(`row-error`, invalidSet.has(idx));
+      });
+    }
+
+    function updateSoilField(idx, field, val) {
+      if (!appState.layers[idx]) return;
+      if (field === `name` || field === `type`) {
+        appState.layers[idx][field] = val;
+      } else {
+        appState.layers[idx][field] = val === `` ? NaN : Number(val);
+      }
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function addSoilLayer() {
+      const last = appState.layers[appState.layers.length - 1];
+      const nextStart = last && Number.isFinite(Number(last.zEnd)) ? Number(last.zEnd) : 0;
+      const nextEnd = Number((nextStart + 5.0).toFixed(1));
+      appState.layers.push({
+        name: `Lớp đất bổ sung`,
+        zStart: nextStart,
+        zEnd: nextEnd,
+        N: 20,
+        type: `cohesionless`
+      });
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      buildSoilTableRows();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function removeSoilLayer(idx) {
+      if (appState.layers.length <= 1) return;
+      appState.layers.splice(idx, 1);
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      buildSoilTableRows();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function snapLayersContinuous() {
+      if (appState.layers.length === 0) return;
+      let cursor = 0;
+      for (let i = 0; i < appState.layers.length; i++) {
+        const lay = appState.layers[i];
+        const rawStart = Number(lay.zStart);
+        const rawEnd = Number(lay.zEnd);
+        const thickness = (Number.isFinite(rawStart) && Number.isFinite(rawEnd) && rawEnd > rawStart)
+          ? (rawEnd - rawStart)
+          : 4.0;
+        lay.zStart = Number(cursor.toFixed(2));
+        lay.zEnd = Number((cursor + thickness).toFixed(2));
+        cursor = lay.zEnd;
+      }
+      buildSoilTableRows();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncLengthFromSlider(val) {
+      const numVal = Number(val);
+      appState.L = numVal;
+      const inputL = document.getElementById(`input-L`);
+      if (inputL) inputL.value = val;
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncLengthFromNumber(val) {
+      appState.L = val === `` ? NaN : Number(val);
+      const sliderL = document.getElementById(`slider-L`);
+      if (sliderL && val !== `` && Number.isFinite(Number(val))) {
+        sliderL.value = val;
+      }
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function jumpToLength(len) {
+      appState.L = Number(len);
+      const inputL = document.getElementById(`input-L`);
+      const sliderL = document.getElementById(`slider-L`);
+      if (inputL) inputL.value = String(len);
+      if (sliderL) sliderL.value = String(len);
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function onPileInputChange() {
+      const bEl = document.getElementById(`input-b`);
+      const pEl = document.getElementById(`input-Ptt`);
+      const fsEl = document.getElementById(`input-Fs`);
+
+      appState.b = bEl && bEl.value !== `` ? Number(bEl.value) : NaN;
+      appState.P_tt = pEl && pEl.value !== `` ? Number(pEl.value) : NaN;
+      appState.F_s = fsEl && fsEl.value !== `` ? Number(fsEl.value) : NaN;
+      appState.activePreset = `custom`;
+      updatePresetButtonStyles();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function onDeltaLChange() {
+      const sel = document.getElementById(`select-delta-L`);
+      if (sel) appState.deltaL = Number(sel.value);
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function onMetaInputChange() {
+      const nameEl = document.getElementById(`input-student-name`);
+      const idEl = document.getElementById(`input-student-id`);
+      if (nameEl) appState.studentName = nameEl.value;
+      if (idEl) appState.studentId = idEl.value;
+      scheduleSaveState();
+    }
+
+    function updatePresetButtonStyles() {
+      [`civil`, `heavy`, `fail`].forEach(key => {
+        const btn = document.getElementById(`preset-btn-${key}`);
+        if (btn) btn.classList.toggle(`active`, appState.activePreset === key);
+      });
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      appState.activePreset = key;
+      appState.b = p.b;
+      appState.L = p.L;
+      appState.P_tt = p.P_tt;
+      appState.F_s = p.F_s;
+      appState.deltaL = p.deltaL;
+      appState.layers = JSON.parse(JSON.stringify(p.layers));
+
+      syncControlsFromState();
+      buildSoilTableRows();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function handleResetClick(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Nhấn lần nữa để khôi phục`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Khôi phục mặc định`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Khôi phục mặc định`;
+      appState.studentName = `Sinh viên thực hiện`;
+      appState.studentId = `635110xxxx`;
+      appState.sensChartMode = `ultimate`;
+      loadPreset(`civil`);
+    }
+
+    function syncControlsFromState() {
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(v);
+      };
+      setVal(`input-student-name`, appState.studentName || `Sinh viên thực hiện`);
+      setVal(`input-student-id`, appState.studentId || `635110xxxx`);
+      setVal(`input-b`, appState.b);
+      setVal(`input-L`, appState.L);
+      setVal(`slider-L`, appState.L);
+      setVal(`input-Ptt`, appState.P_tt);
+      setVal(`input-Fs`, appState.F_s);
+      setVal(`select-delta-L`, appState.deltaL);
+      setVal(`select-sens-mode`, appState.sensChartMode || `ultimate`);
+      updatePresetButtonStyles();
+    }
+
+    // =========================================================================
+    // 11. STATE PERSISTENCE (GEMINI NOTEBOOK SHIM API)
+    // =========================================================================
+    function scheduleSaveState() {
+      if (saveStateTimer) clearTimeout(saveStateTimer);
+      saveStateTimer = setTimeout(persistAppState, 250);
+    }
+
+    async function persistAppState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          studentName: appState.studentName,
+          studentId: appState.studentId,
+          activePreset: appState.activePreset,
+          b: appState.b,
+          L: appState.L,
+          P_tt: appState.P_tt,
+          F_s: appState.F_s,
+          deltaL: appState.deltaL,
+          sensChartMode: appState.sensChartMode,
+          layers: appState.layers
+        });
+      } catch (e) {
+        // Ignore transient host persistence errors
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && Array.isArray(saved.layers) && saved.layers.length > 0) {
+            appState = {
+              studentName: saved.studentName || appState.studentName,
+              studentId: saved.studentId || appState.studentId,
+              activePreset: saved.activePreset || `civil`,
+              b: saved.b !== undefined ? saved.b : appState.b,
+              L: saved.L !== undefined ? saved.L : appState.L,
+              P_tt: saved.P_tt !== undefined ? saved.P_tt : appState.P_tt,
+              F_s: saved.F_s !== undefined ? saved.F_s : appState.F_s,
+              deltaL: saved.deltaL !== undefined ? saved.deltaL : appState.deltaL,
+              sensChartMode: saved.sensChartMode || `ultimate`,
+              layers: saved.layers
+            };
+          }
+        } catch (e) {
+          // Fallback to defaults
+        }
+      }
+
+      syncControlsFromState();
+      buildSoilTableRows();
+      renderAll();
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
